@@ -21,13 +21,14 @@ ASSETS = os.path.join(ROOT, 'assets')
 
 
 def find_resource_file(filename, subfolder=None):
+    # Prioritize root directory first so files uploaded via GitHub 'Upload files' take precedence
+    p_root = os.path.join(ROOT, filename)
+    if os.path.exists(p_root):
+        return p_root
     if subfolder:
-        p1 = os.path.join(ROOT, subfolder, filename)
-        if os.path.exists(p1):
-            return p1
-    p2 = os.path.join(ROOT, filename)
-    if os.path.exists(p2):
-        return p2
+        p_sub = os.path.join(ROOT, subfolder, filename)
+        if os.path.exists(p_sub):
+            return p_sub
     for r, dirs, files in os.walk(ROOT):
         if filename in files:
             return os.path.join(r, filename)
@@ -126,19 +127,50 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+def _resolve_model_and_meta_paths():
+    candidates = [
+        (os.path.join(ROOT, 'best_model.joblib'), os.path.join(ROOT, 'app_meta.json')),
+        (os.path.join(ROOT, 'models', 'best_model.joblib'), os.path.join(ROOT, 'models', 'app_meta.json')),
+    ]
+    fallback_pair = None
+    for m_p, j_p in candidates:
+        if os.path.exists(m_p) and os.path.exists(j_p):
+            with open(j_p, 'r', encoding='utf-8') as f:
+                meta_cand = json.load(f)
+            feats_cand = meta_cand.get('features', [])
+            if 'sqrt_fc' in feats_cand and 'fy' in feats_cand:
+                return m_p, j_p, False
+            if fallback_pair is None:
+                fallback_pair = (m_p, j_p)
+
+    m_any = find_resource_file('best_model.joblib', 'models')
+    j_any = find_resource_file('app_meta.json', 'models')
+    if m_any and j_any:
+        with open(j_any, 'r', encoding='utf-8') as f:
+            meta_cand = json.load(f)
+        feats_cand = meta_cand.get('features', [])
+        is_leg = not ('sqrt_fc' in feats_cand and 'fy' in feats_cand)
+        return m_any, j_any, is_leg
+
+    if fallback_pair is not None:
+        return fallback_pair[0], fallback_pair[1], True
+    return None, None, False
+
+
 @st.cache_resource
-def load_resources():
-    model_path = find_resource_file('best_model.joblib', 'models')
-    meta_path = find_resource_file('app_meta.json', 'models')
-    if not model_path or not meta_path:
-        return None, None
+def load_resources(model_path, meta_path, file_sig):
     model = joblib.load(model_path)
     with open(meta_path, 'r', encoding='utf-8') as f:
         meta = json.load(f)
     return model, meta
 
 
-model, meta = load_resources()
+_m_path, _j_path, is_legacy_model = _resolve_model_and_meta_paths()
+if _m_path and _j_path:
+    _sig = f"{os.path.getsize(_m_path)}_{int(os.path.getmtime(_m_path))}_{os.path.getsize(_j_path)}_{int(os.path.getmtime(_j_path))}"
+    model, meta = load_resources(_m_path, _j_path, _sig)
+else:
+    model, meta = None, None
 if model is None or meta is None:
     st.error("""
     ### ⚠️ Thiếu tệp mô hình học máy trên GitHub!
@@ -147,8 +179,20 @@ if model is None or meta is None:
     **Cách khắc phục:**
     1. Vào kho lưu trữ GitHub của bạn: `deepbeam-shear`
     2. Bấm nút **Add file** ➔ **Upload files**
-    3. Tải lên 2 tệp: **`best_model.joblib`** và **`app_meta.json`** (bạn có thể tải vào thư mục `models/` hoặc tải trực tiếp vào thư mục gốc của repository).
-    4. Bấm **Commit changes**. Streamlit Cloud sẽ tự động nạp lại ứng dụng và chạy ngay lập tức!
+    3. Kéo thả cả 3 tệp từ thư mục `Streamlit_Upload_Direct`: **`app.py`**, **`best_model.joblib`** và **`app_meta.json`** vào trang Upload.
+    4. Bấm **Commit changes**. Streamlit Cloud sẽ tự động nạp lại ứng dụng ngay lập tức!
+    """)
+    st.stop()
+
+if is_legacy_model:
+    st.error("""
+    ### ⚠️ Mô hình trên GitHub vẫn là bản cũ (`f'c`, `ps`), chưa cập nhật bản mới (`√f'c`, `fy`)!
+    Bạn đã cập nhật `app.py` mới nhưng trên GitHub vẫn đang lưu tệp **`best_model.joblib`** và **`app_meta.json`** cũ.
+    
+    **Cách khắc phục (chỉ mất 10 giây):**
+    1. Vào kho lưu trữ GitHub `deepbeam-shear` ➔ bấm **Add file** ➔ **Upload files**.
+    2. Kéo thả thêm 2 tệp mới từ thư mục `Streamlit_Upload_Direct`: **`best_model.joblib`** và **`app_meta.json`**.
+    3. Bấm **Commit changes** để đồng bộ mô hình mới!
     """)
     st.stop()
 FEATURES = meta['features']
