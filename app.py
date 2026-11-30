@@ -138,7 +138,7 @@ def _resolve_model_and_meta_paths():
             with open(j_p, 'r', encoding='utf-8') as f:
                 meta_cand = json.load(f)
             feats_cand = meta_cand.get('features', [])
-            if 'sqrt_fc' in feats_cand and 'fy' in feats_cand:
+            if 'sqrt_fc' in feats_cand and 'fy' in feats_cand and 'psv' in feats_cand:
                 return m_p, j_p, False
             if fallback_pair is None:
                 fallback_pair = (m_p, j_p)
@@ -208,7 +208,8 @@ PARAM_INFO = {
     'Xo/a': ('Opening horizontal position ratio', 'Xo/a', '-'),
     'Yo/H': ('Opening vertical position ratio', 'Yo/H', '-'),
     'fy': ('Yield strength of longitudinal steel', 'fy', 'MPa'),
-    'psw': ('Vertical web reinforcement ratio', 'ρsw', '%'),
+    'psv': ('Vertical web reinforcement ratio', 'ρsv', '%'),
+    'psw': ('Vertical web reinforcement ratio', 'ρsv', '%'),
     'psh': ('Horizontal web reinforcement ratio', 'ρsh', '%'),
 }
 
@@ -229,9 +230,9 @@ with st.sidebar:
     
     # Steel properties & Web reinforcement
     st.markdown('**Steel yield & Web reinforcement**')
-    c_fy, c_psw = st.columns(2)
+    c_fy, c_psv = st.columns(2)
     fy = c_fy.number_input('fy (MPa)', min_value=200.0, max_value=1000.0, value=420.0, step=10.0, help="Yield strength of main longitudinal reinforcement (MPa)")
-    psw = c_psw.number_input('ρsw (%)', min_value=0.0, max_value=6.0, value=0.65, step=0.05, help="Vertical web stirrup reinforcement ratio")
+    psv = c_psv.number_input('ρsv (%)', min_value=0.0, max_value=6.0, value=0.65, step=0.05, help="Vertical web stirrup reinforcement ratio")
     psh = st.number_input('ρsh (%)', min_value=0.0, max_value=4.0, value=0.30, step=0.05, help="Horizontal web reinforcement ratio")
     
     # Opening configuration
@@ -278,7 +279,7 @@ with st.sidebar:
         <b>f'c</b> = {fc:.1f} MPa<br>
         <b>√f'c</b> = {sqrt_fc:.3f} √MPa<br>
         <b>fy</b> = {fy:.1f} MPa<br>
-        <b>ρsw</b> = {psw:.2f} %<br>
+        <b>ρsv</b> = {psv:.2f} %<br>
         <b>ρsh</b> = {psh:.2f} %
     </div>
     """, unsafe_allow_html=True)
@@ -290,7 +291,7 @@ with st.sidebar:
             
     btn_predict = st.button("Run ML diagnostic", type="primary", use_container_width=True)
 
-# Build feature dictionary
+# Build feature dictionary (include both 'psv' and 'psw' for seamless backward compatibility)
 input_dict = {
     'H': float(H),
     'b': float(b),
@@ -301,7 +302,8 @@ input_dict = {
     'Xo/a': float(ratio_Xo_a),
     'Yo/H': float(ratio_Yo_H),
     'fy': float(fy),
-    'psw': float(psw),
+    'psv': float(psv),
+    'psw': float(psv),
     'psh': float(psh)
 }
 X_input = pd.DataFrame([input_dict])[FEATURES]
@@ -475,7 +477,7 @@ with tab_single:
         * **Opening width ratio:** $a_x/a = a_x / a$ (quantifies horizontal interruption length along the diagonal compression strut)
         * **Opening height ratio:** $a_y/H = a_y / H$ (quantifies vertical loss of web depth)
         * **Opening coordinates:** $X_o/a$ (relative horizontal position from support), $Y_o/H$ (relative vertical position from soffit)
-        * **Reinforcement ratios:** $\\rho_s$ (longitudinal tension tie), $\\rho_{sw}$ (vertical shear stirrups), $\\rho_{sh}$ (horizontal web bars).
+        * **Steel & web reinforcement:** $f_y$ (yield strength of longitudinal tension tie), $\\rho_{sv}$ (vertical shear stirrups), $\\rho_{sh}$ (horizontal web bars).
         """)
 
     with st.expander("▶ Important modelling note & structural mechanics"):
@@ -504,7 +506,7 @@ with tab_batch:
         'Xo/a': [0.50, 0.45, 0.55],
         'Yo/H': [0.50, 0.50, 0.50],
         'fy': [420.0, 500.0, 360.0],
-        'psw': [0.65, 0.80, 0.50],
+        'psv': [0.65, 0.80, 0.50],
         'psh': [0.30, 0.40, 0.20]
     }
     df_template = pd.DataFrame(sample_data)
@@ -516,6 +518,10 @@ with tab_batch:
         try:
             batch_df = pd.read_csv(uploaded_file)
             batch_df.columns = [c.strip() for c in batch_df.columns]
+            if 'psv' not in batch_df.columns and 'psw' in batch_df.columns:
+                batch_df['psv'] = batch_df['psw']
+            if 'psw' not in batch_df.columns and 'psv' in batch_df.columns:
+                batch_df['psw'] = batch_df['psv']
             
             missing_cols = [f for f in FEATURES if f not in batch_df.columns]
             if missing_cols:

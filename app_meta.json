@@ -9,64 +9,75 @@
     "Xo/a",
     "Yo/H",
     "fy",
-    "psw",
+    "psv",
     "psh"
   ],
   "domain": {
     "H": {
       "min": 300.0,
       "max": 800.0,
-      "median": 500.0
+      "median": 500.0,
+      "mean": 508.8325
     },
     "b": {
       "min": 75.0,
       "max": 200.0,
-      "median": 110.0
+      "median": 110.0,
+      "mean": 127.0558
     },
     "sqrt_fc": {
-      "min": 4.4294469180700204,
-      "max": 11.493476410555685,
-      "median": 7.273238618387272
+      "min": 4.4294,
+      "max": 11.4935,
+      "median": 7.2732,
+      "mean": 7.0264
     },
     "a/H": {
       "min": 0.274,
       "max": 2.0,
-      "median": 0.87
+      "median": 0.87,
+      "mean": 0.8941
     },
     "ax/a": {
       "min": 0.0,
       "max": 1.0,
-      "median": 0.363636364
+      "median": 0.3636,
+      "mean": 0.3503
     },
     "ay/H": {
       "min": 0.0,
       "max": 0.625,
-      "median": 0.2
+      "median": 0.2,
+      "mean": 0.2132
     },
     "Xo/a": {
       "min": 0.0,
       "max": 1.66,
-      "median": 0.292
+      "median": 0.292,
+      "mean": 0.3369
     },
     "Yo/H": {
       "min": 0.0,
       "max": 1.0,
-      "median": 0.383
+      "median": 0.383,
+      "mean": 0.3443
     },
     "fy": {
       "min": 280.0,
       "max": 820.0,
-      "median": 500.0
+      "median": 500.0,
+      "mean": 489.6119
     },
-    "psw": {
+    "psv": {
       "min": 0.0,
       "max": 5.428,
-      "median": 1.0
+      "median": 1.0,
+      "mean": 1.2733
     },
     "psh": {
       "min": 0.0,
       "max": 0.949,
-      "median": 0.0
+      "median": 0.0,
+      "mean": 0.2416
     }
   },
   "best_model": "XGBoost",
